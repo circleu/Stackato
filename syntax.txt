@@ -1,0 +1,19 @@
+Create Array/Pointer Array: create <name> of <type> [at] [expr]
+    use 'at <expr>' to make pointer array
+Indexing: <name>[<expr>]
+Type: u1, u2, u4, u8, <type>[<int>]
+Set Target: <name> :: <expr>
+    arr :: 2 means push `2` to array `arr`
+Push: <expr>
+Pop: (<expr>)
+    (arr) means pop top element of array `arr`
+Function: fn <name>(a, b, c, ...) <block>
+Macro: def <name> <text>
+Condition: <expr> ? <expr> : <expr>
+Loop: loop <expr> <expr>
+Import: import <name>
+Module: <module>.<name>
+Compile:
+    run code on interpreter to examine errors
+    if it runs well, compile code
+    else, print line
