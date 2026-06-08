@@ -1,2 +1,5 @@
 create asdf of u1[23]
-asdf :: 2 3 +
+asdf :: 2 3 >
+
+create p of u1[1] at (asdf :: 0x1f000)
+p :: (asdf) 1 &&

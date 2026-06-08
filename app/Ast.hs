@@ -3,10 +3,11 @@ module Ast where
 
 type Ast = [Statement]
 data Statement
-    = Create Expression Type (Maybe Expression)
-    | Condition Expression Expression Expression
+    = Create Expression Type (Maybe Statement)
+    | Condition Statement Statement Statement
     | Expression Expression
-    | Loop Expression Expression
+    | In Expression Expression
+    | Loop Statement Statement
     deriving (Show, Eq)
 data Expression
     = Address Expression
@@ -15,13 +16,11 @@ data Expression
     | Chain Expression Expression
     | Comparison String
     | Identifier String
-    | In Expression Expression
     | Indexing Expression Expression
     | Integer Int
     | Logical String
     | Module Expression Expression
-    | Pop Expression
-    | Reference Expression
+    | Pop Statement
     deriving (Show, Eq)
 data Type
     = U1

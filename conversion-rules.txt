@@ -1,0 +1,17 @@
+create N of T[S]
+-> T N[S] = {0, };
+
+create N of T[S] at A
+-> T N[S] = A;
+
+N :: E
+-> set <name> to N
+
+E
+-> <name>[<name>_ptr] = E;<name>_ptr += <size>
+(N) // which has size of S
+-> N[N_ptr];N_ptr -= S
+
+Name:
+    <name> : array
+    <name>_ptr : array pointer

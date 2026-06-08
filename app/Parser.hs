@@ -6,26 +6,41 @@ import Numeric (readDec, readOct, readBin, readHex)
 import Text.Megaparsec (Parsec, noneOf, some, MonadParsec (eof, try), many, (<|>), optional, empty)
 import Text.Megaparsec.Char (hspace1, char, eol)
 import qualified Text.Megaparsec.Char.Lexer as L
-import Control.Monad (void)
+import Data.Functor (void)
+import Control.Monad (guard)
 
 
 type Parser a = Parsec Void String a
 
+keywords :: [String]
+keywords = [
+    "create",
+    "of",
+    "u1",
+    "u2",
+    "u4",
+    "u8"
+    ]
 sc :: Parser ()
 sc = L.space (hspace1 <|> void (char '\\')) (L.skipLineComment "//") (L.skipBlockComment "/*" "*/")
 symbol :: String -> Parser String
 symbol = L.symbol sc
 ident :: Parser String
-ident = some (noneOf "\n ()[]?:&+-*/%<>=^|~,.\\") <* sc
+ident = do
+    r <- some (noneOf "\n ()[]?:&+-*/%<>=^|~,.\\") <* sc
+    guard (all (/= r) keywords)
+    return r
 parse :: Parser Ast
 parse = do
     sc
-    a <- many (pStatement <* (eof <|> void eol))
+    a <- many (pStatement <* (eof <|> void (many eol)))
     eof
     return a
 
 pStatement :: Parser Statement
-pStatement = pCreate <|> pCondition <|> pLoop <|> Expression <$> pExpression
+pStatement = pCreate <|> pCondition <|> pIn <|> pLoop <|> Expression <$> pExpression
+pUnitStatement :: Parser Statement
+pUnitStatement = pCreate <|> pIn <|> pLoop <|> Expression <$> pExpression
 pCreate = try $ do
     _ <- symbol "create"
     a <- pIdentifier
@@ -35,32 +50,35 @@ pCreate = try $ do
     case p of
         Nothing -> return $ Create a b Nothing
         Just _ -> do
-            c <- pExpression
+            c <- pStatement
             return $ Create a b (Just c)
 pCondition = try $ do
-    a <- pExpression
+    a <- pUnitStatement
     _ <- symbol "?"
-    b <- pExpression
+    b <- pStatement
     _ <- symbol ":"
-    c <- pExpression
+    c <- pStatement
     return $ Condition a b c
+pIn = try $ do
+    a <- pIdentifier
+    _ <- symbol "::"
+    b <- pExpression
+    return $ In a b
 pLoop = try $ do
     _ <- symbol "loop"
-    a <- pExpression
-    b <- pExpression
+    a <- pStatement
+    b <- pStatement
     return $ Loop a b
 
 pExpression :: Parser Expression
 pExpression
     =   pChain
     <|> pAddress
+    <|> pIndexing
     <|> pArithmetic
+    <|> pLogical
     <|> pBitwise
     <|> pComparison
-    <|> pLogical
-    <|> pIn
-    <|> pIndexing
-    <|> pReference
     <|> pInteger
     <|> pModule
     <|> pIdentifier
@@ -68,13 +86,12 @@ pExpression
 pUnitExpression :: Parser Expression
 pUnitExpression
     =   pAddress
+    <|> pIndexing
     <|> pArithmetic
+    <|> pLogical
     <|> pBitwise
     <|> pComparison
-    <|> pLogical
-    <|> pIn
     <|> pIndexing
-    <|> pReference
     <|> pInteger
     <|> pModule
     <|> pIdentifier
@@ -112,11 +129,6 @@ pComparison = try $ do
 pIdentifier = try $ do
     a <- ident
     return $ Identifier a
-pIn = try $ do
-    a <- pIdentifier
-    _ <- symbol "::"
-    b <- pExpression
-    return $ In a b
 pIndexing = try $ do
     a <- pIdentifier
     _ <- symbol "["
@@ -163,20 +175,12 @@ pModule = try $ do
     return $ Module a b
 pPop = try $ do
     _ <- symbol "("
-    a <- pExpression
+    a <- pIn <|> Expression <$> pIdentifier
     _ <- symbol ")"
     return $ Pop a
-pReference = try $ do
-    a <- char '*' >> pIdentifier
-    return $ Reference a
 
 pType :: Parser Type
-pType
-    =   pArray
-    <|> pU1
-    <|> pU2
-    <|> pU4
-    <|> pU8
+pType = pArray
 pUnitType :: Parser Type
 pUnitType
     =   pU1
@@ -198,6 +202,6 @@ pU8 = try $ do
 pArray = try $ do
     a <- pUnitType
     _ <- symbol "["
-    b <- pExpression
+    b <- pInteger
     _ <- symbol "]"
     return $ Array a b
